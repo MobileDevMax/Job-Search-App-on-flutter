@@ -1,0 +1,264 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(JobSearchApp());
+
+class JobSearchApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Job Search App',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: HomeScreen(),
+      routes: {
+        ResumeSubmissionScreen.routeName: (_) => ResumeSubmissionScreen(),
+      },
+    );
+  }
+}
+
+class HomeScreen extends StatefulWidget {
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _selectedIndex = 0;
+
+  static final List<Widget> _pages = <Widget>[
+    JobListScreen(),
+    ResumeSubmissionScreen(),
+  ];
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Job Search App'),
+      ),
+      body: _pages[_selectedIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.work), label: 'Jobs'),
+          BottomNavigationBarItem(icon: Icon(Icons.upload_file), label: 'Submit Resume'),
+        ],
+        currentIndex: _selectedIndex,
+        onTap: _onItemTapped,
+      ),
+    );
+  }
+}
+
+class Job {
+  final String title;
+  final String company;
+  final String location;
+  final String description;
+
+  Job({
+    required this.title,
+    required this.company,
+    required this.location,
+    required this.description,
+  });
+}
+
+final List<Job> dummyJobs = [
+  Job(
+    title: 'Software Engineer',
+    company: 'Tech Corp',
+    location: 'New York, NY',
+    description:
+        'Develop and maintain software applications. Experience with Flutter/Dart is a plus.',
+  ),
+  Job(
+    title: 'Product Manager',
+    company: 'Business Inc',
+    location: 'San Francisco, CA',
+    description: 'Lead product development teams and define product roadmap.',
+  ),
+  Job(
+    title: 'UX Designer',
+    company: 'Design Studio',
+    location: 'Remote',
+    description: 'Create user-friendly designs and prototypes for mobile apps.',
+  ),
+];
+
+class JobListScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      itemCount: dummyJobs.length,
+      itemBuilder: (context, index) {
+        final job = dummyJobs[index];
+        return Card(
+          margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+          child: ListTile(
+            title: Text(job.title),
+            subtitle: Text('${job.company} • ${job.location}'),
+            trailing: Icon(Icons.arrow_forward_ios),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => JobDetailsScreen(job: job),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class JobDetailsScreen extends StatelessWidget {
+  final Job job;
+
+  const JobDetailsScreen({Key? key, required this.job}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(job.title),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${job.company} • ${job.location}',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            SizedBox(height: 12),
+            Text(job.description, style: TextStyle(fontSize: 16)),
+            SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pushNamed(context, ResumeSubmissionScreen.routeName);
+              },
+              child: Text('Apply for this job'),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ResumeSubmissionScreen extends StatefulWidget {
+  static const String routeName = '/submit';
+
+  @override
+  State<ResumeSubmissionScreen> createState() => _ResumeSubmissionScreenState();
+}
+
+class _ResumeSubmissionScreenState extends State<ResumeSubmissionScreen> {
+  final _formKey = GlobalKey<FormState>();
+  String _name = '';
+  String _email = '';
+  String _resumeText = '';
+
+  void _submit() {
+    if (_formKey.currentState?.validate() ?? false) {
+      _formKey.currentState?.save();
+
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Resume Submitted'),
+          content: Text('Thank you, $_name! Your resume has been submitted.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _formKey.currentState?.reset();
+              },
+              child: Text('Close'),
+            )
+          ],
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Submit Resume'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            children: [
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Full Name'),
+                keyboardType: TextInputType.name,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter your full name';
+                  }
+                  return null;
+                },
+                onSaved: (value) {
+                  _name = value!.trim();
+                },
+              ),
+              SizedBox(height: 12),
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Email Address'),
+                keyboardType: TextInputType.emailAddress,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter your email';
+                  }
+                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim())) {
+                    return 'Please enter a valid email address';
+                  }
+                  return null;
+                },
+                onSaved: (value) {
+                  _email = value!.trim();
+                },
+              ),
+              SizedBox(height: 12),
+              TextFormField(
+                decoration: InputDecoration(
+                  labelText: 'Resume Text',
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 8,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter your resume details';
+                  }
+                  return null;
+                },
+                onSaved: (value) {
+                  _resumeText = value!.trim();
+                },
+              ),
+              SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _submit,
+                child: Text('Submit Resume'),
+              )
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
